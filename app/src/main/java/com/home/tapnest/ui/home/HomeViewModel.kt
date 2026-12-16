@@ -1,0 +1,74 @@
+package com.home.tapnest.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.home.tapnest.domain.model.Automation
+import com.home.tapnest.domain.repository.AutomationRepository
+import com.home.tapnest.nfc.NfcAvailability
+import com.home.tapnest.nfc.NfcStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class HomeUiState(
+    val nfcStatus: NfcStatus = NfcStatus(isSupported = false, isEnabled = false),
+    val automations: List<Automation> = emptyList(),
+    val isLoading: Boolean = true,
+    val errorMessage: String? = null
+)
+
+class HomeViewModel(
+    private val nfcAvailability: NfcAvailability,
+    private val automationRepository: AutomationRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    init {
+        refreshNfcStatus()
+        observeAutomations()
+    }
+
+    fun refreshNfcStatus() {
+        _uiState.update { current ->
+            current.copy(nfcStatus = nfcAvailability.getStatus())
+        }
+    }
+
+    private fun observeAutomations() {
+        viewModelScope.launch {
+            automationRepository.observeAutomations()
+                .catch { throwable ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = throwable.message ?: "Unable to load automations."
+                        )
+                    }
+                }
+                .collect { automations ->
+                    _uiState.update {
+                        it.copy(automations = automations, isLoading = false, errorMessage = null)
+                    }
+                }
+        }
+    }
+
+    class Factory(
+        private val nfcAvailability: NfcAvailability,
+        private val automationRepository: AutomationRepository
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (!modelClass.isAssignableFrom(HomeViewModel::class.java)) {
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+            return HomeViewModel(nfcAvailability, automationRepository) as T
+        }
+    }
+}
