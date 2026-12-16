@@ -15,7 +15,7 @@ android {
         applicationId = "com.home.tapnest"
         // NFC is supported on much older Android versions. Keep the app accessible
         // to a broad range of NFC-capable devices.
-        minSdk = 26
+        minSdk = 27
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
