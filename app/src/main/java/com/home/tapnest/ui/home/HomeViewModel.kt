@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.home.tapnest.domain.model.Automation
 import com.home.tapnest.domain.repository.AutomationRepository
 import com.home.tapnest.nfc.NfcAvailability
+import com.home.tapnest.nfc.NfcReadResult
 import com.home.tapnest.nfc.NfcStatus
+import com.home.tapnest.nfc.NfcTagData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +20,9 @@ data class HomeUiState(
     val nfcStatus: NfcStatus = NfcStatus(isSupported = false, isEnabled = false),
     val automations: List<Automation> = emptyList(),
     val isLoading: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val lastScannedTag: NfcTagData? = null,
+    val nfcReadError: String? = null
 )
 
 class HomeViewModel(
@@ -42,20 +46,18 @@ class HomeViewModel(
 
     private fun observeAutomations() {
         viewModelScope.launch {
-            automationRepository.observeAutomations()
-                .catch { throwable ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = throwable.message ?: "Unable to load automations."
-                        )
-                    }
+            automationRepository.observeAutomations().catch { throwable ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = throwable.message ?: "Unable to load automations."
+                    )
                 }
-                .collect { automations ->
-                    _uiState.update {
-                        it.copy(automations = automations, isLoading = false, errorMessage = null)
-                    }
+            }.collect { automations ->
+                _uiState.update {
+                    it.copy(automations = automations, isLoading = false, errorMessage = null)
                 }
+            }
         }
     }
 
@@ -69,6 +71,21 @@ class HomeViewModel(
                 throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
             }
             return HomeViewModel(nfcAvailability, automationRepository) as T
+        }
+    }
+
+    fun onNfcReadResult(result: NfcReadResult) {
+        _uiState.update { current ->
+            when (result) {
+                is NfcReadResult.Success -> current.copy(
+                    lastScannedTag = result.data,
+                    nfcReadError = null
+                )
+
+                is NfcReadResult.Error -> current.copy(
+                    nfcReadError = result.message
+                )
+            }
         }
     }
 }

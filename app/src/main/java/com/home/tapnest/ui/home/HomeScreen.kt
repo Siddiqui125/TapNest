@@ -115,6 +115,38 @@ fun HomeScreen(
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "NFC TAG READER",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            "Hold an NFC tag near your phone.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        state.lastScannedTag?.let { tag ->
+                            Text(
+                                "TapNest tag detected!",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Automation ID: ${tag.automationId}")
+                        }
+                        state.nfcReadError?.let { error ->
+                            Text(
+                                "Error reading NFC tag: $error",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
