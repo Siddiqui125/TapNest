@@ -4,44 +4,41 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.home.tapnest.data.repository.InMemoryAutomationRepository
+import com.home.tapnest.nfc.AndroidNfcAvailability
+import com.home.tapnest.ui.home.HomeScreen
+import com.home.tapnest.ui.home.HomeViewModel
 import com.home.tapnest.ui.theme.TapNestTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: HomeViewModel by viewModels {
+        HomeViewModel.Factory(
+            nfcAvailability = AndroidNfcAvailability(applicationContext),
+            automationRepository = InMemoryAutomationRepository()
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
+            val uiState = viewModel.uiState.collectAsStateWithLifecycle()
+
             TapNestTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                HomeScreen(
+                    state = uiState.value,
+                    onRefreshNfc = viewModel::refreshNfcStatus
+                )
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    TapNestTheme {
-        Greeting("Android")
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshNfcStatus()
     }
 }

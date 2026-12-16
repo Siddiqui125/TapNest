@@ -1,0 +1,120 @@
+package com.home.tapnest.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    onRefreshNfc: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("TapNest", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    text = "Your smart home, one tap away.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("NFC STATUS", style = MaterialTheme.typography.labelMedium)
+                        Text(state.nfcStatus.message, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = if (state.nfcStatus.isSupported) "Hardware detected" else "No NFC hardware",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = if (state.nfcStatus.isEnabled) "NFC enabled" else "NFC disabled",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Button(onClick = onRefreshNfc) {
+                            Text("Refresh NFC status")
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Your automations", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = "Automations connected to TapNest will appear here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (state.isLoading) {
+                item { Text("Loading automations…") }
+            } else if (state.errorMessage != null) {
+                item {
+                    Text(state.errorMessage, color = MaterialTheme.colorScheme.error)
+                }
+            } else if (state.automations.isEmpty()) {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("No automations yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Google Home connection and automation setup are planned for the next phase.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(state.automations, key = { it.id }) { automation ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(automation.name, style = MaterialTheme.typography.titleMedium)
+                            automation.description?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
+    }
+}
