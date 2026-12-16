@@ -8,6 +8,13 @@ TapNest is an Android application concept that connects NFC tags with smart-home
 
 TapNest is in active development. The current branch establishes the Android application foundation and MVVM boundaries. NFC tag reading/writing and Google Home API integration are planned for subsequent phases and are not implemented yet.
 
+## Development prerequisites
+
+- Android Studio Ladybug (2024.2.1) or later.
+- An Android 10+ phone with Google Play services for Google Home API development and testing.
+- A Google Home developer account to download the Android SDK and configure OAuth consent.
+- The Google Home APIs SDK is distributed separately by Google and is not yet a standard Maven dependency; it will be configured locally during the integration phase.
+
 ## Technology
 
 - Kotlin
