@@ -1,4 +1,3 @@
-
 package com.home.tapnest.nfc
 
 import android.app.Activity
@@ -10,6 +9,11 @@ import android.nfc.tech.Ndef
 sealed interface NfcReadResult {
     data class Success(val data: NfcTagData) : NfcReadResult
     data class Error(val message: String) : NfcReadResult
+}
+
+sealed interface NfcWriteResult {
+    data class Success(val automationId: String) : NfcWriteResult
+    data class Error(val message: String) : NfcWriteResult
 }
 
 class NfcReaderController(
@@ -104,6 +108,53 @@ class NfcReaderController(
                 ndef.close()
             } catch (_: Exception) {
                 // Ignore close errors.
+            }
+        }
+    }
+
+    fun writeTag(
+        tag: Tag,
+        data: NfcTagData,
+        onResult: (NfcWriteResult) -> Unit
+    ) {
+        val ndef = Ndef.get(tag)
+        if (ndef == null) {
+            onResult(
+                NfcWriteResult.Error("Tag does not support NDEF.")
+            )
+            return
+        }
+        try {
+            ndef.connect()
+            if (!ndef.isWritable) {
+                onResult(
+                    NfcWriteResult.Error("Tag is not writable.")
+                )
+                return
+            }
+            val message = NdefTagCodec.createMessage(data)
+            val messageSize = message.toByteArray().size
+            if (messageSize > ndef.maxSize) {
+                onResult(
+                    NfcWriteResult.Error(
+                        "Tag is too small to write this data."
+                    )
+                )
+                return
+            }
+            ndef.writeNdefMessage(message)
+            onResult(NfcWriteResult.Success(data.automationId))
+        } catch (exception: Exception) {
+            onResult(
+                NfcWriteResult.Error(
+                    exception.message ?: "Unable to write to NFC tag."
+                )
+            )
+        } finally {
+            try {
+                ndef.close()
+            } catch (_: Exception) {
+                
             }
         }
     }

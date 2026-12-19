@@ -14,7 +14,7 @@ object NdefTagCodec {
             "Invalid automation id: ${data.automationId}"
         }
         val record = NdefRecord(
-            NdefRecord.TNF_WELL_KNOWN,
+            NdefRecord.TNF_MIME_MEDIA,
             MINE_TYPE.toByteArray(StandardCharsets.US_ASCII),
             ByteArray(0),
             data.automationId.toByteArray(StandardCharsets.UTF_8)
