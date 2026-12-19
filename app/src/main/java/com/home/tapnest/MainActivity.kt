@@ -67,11 +67,12 @@ class MainActivity : ComponentActivity() {
 
                 onTagDiscovered = { tag ->
                     if (nfcOperationInProgress.compareAndSet(false, true)) {
+
+                        // Capture the user's intent at the moment the tag is discovered.
+                        val pendingWrite = viewModel.consumePendingNfcWrite()
+
                         nfcExecutor.execute {
                             try {
-                                val pendingWrite =
-                                    viewModel.consumePendingNfcWrite()
-
                                 if (pendingWrite != null) {
                                     nfcReaderController.writeTag(
                                         tag,
