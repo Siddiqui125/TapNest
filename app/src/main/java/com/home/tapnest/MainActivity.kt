@@ -16,6 +16,7 @@ import com.home.tapnest.ui.home.HomeViewModel
 import com.home.tapnest.ui.theme.TapNestTheme
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import com.home.tapnest.googlehome.GoogleHomeClientProvider
 
 class MainActivity : ComponentActivity() {
 
@@ -39,6 +40,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val homeClient = GoogleHomeClientProvider.get(applicationContext)
+        homeClient.registerActivityResultCallerForPermissions(this)
 
         setContent {
             val uiState = viewModel.uiState.collectAsStateWithLifecycle()
