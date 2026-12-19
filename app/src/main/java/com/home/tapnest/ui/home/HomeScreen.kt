@@ -17,11 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.OutlinedTextField
 
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onRefreshNfc: () -> Unit,
+    onAutomationIdChange: (String) -> Unit,
+    onArmNfcWrite: () -> Unit,
+    onCancelNfcWrite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -147,6 +151,69 @@ fun HomeScreen(
                     }
                 }
             }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "NFC TAG WRITER",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            "Write an automation ID to an NFC tag.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        OutlinedTextField(
+                            value = state.automationIdInput,
+                            onValueChange = onAutomationIdChange,
+                            label = { Text("Automation ID") },
+                            placeholder = { Text("e.g. kitchen-lights-on") },
+                            singleLine = true,
+                            enabled = state.pendingNfcWrite == null,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = onArmNfcWrite,
+                            enabled = state.nfcStatus.isSupported &&
+                                    state.nfcStatus.isEnabled &&
+                                    state.pendingNfcWrite == null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Write to NFC tag")
+                        }
+                        if (state.pendingNfcWrite != null) {
+                            Text(
+                                "Ready to write: ${state.pendingNfcWrite.automationId}",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Button(
+                                onClick = onCancelNfcWrite,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Cancel")
+                            }
+                        }
+                        state.nfcWriteMessage?.let { message ->
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        state.nfcWriteError?.let { error ->
+                            Text(
+                                "Error writing to NFC tag: $error",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
+

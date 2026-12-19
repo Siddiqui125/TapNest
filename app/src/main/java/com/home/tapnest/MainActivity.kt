@@ -38,7 +38,10 @@ class MainActivity : ComponentActivity() {
             TapNestTheme {
                 HomeScreen(
                     state = uiState.value,
-                    onRefreshNfc = viewModel::refreshNfcStatus
+                    onRefreshNfc = viewModel::refreshNfcStatus,
+                    onAutomationIdChange = viewModel::onAutomationIdChange,
+                    onArmNfcWrite = viewModel::armNfcWrite,
+                    onCancelNfcWrite = viewModel::cancelNfcWrite
                 )
             }
         }
