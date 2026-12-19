@@ -22,38 +22,25 @@ class NfcReaderController(
 
     fun enableReaderMode(
         activity: Activity,
-        onResult: (NfcReadResult) -> Unit
+        onTagDiscovered: (Tag) -> Unit,
+        onError: (String) -> Unit
     ) {
         if (adapter == null) {
-            onResult(
-                NfcReadResult.Error("NFC is not available on this device.")
-            )
+            onError("This device does not support NFC.")
             return
         }
-
         if (!adapter.isEnabled) {
-            onResult(
-                NfcReadResult.Error("NFC is not enabled.")
-            )
+            onError("NFC is not enabled.")
             return
         }
-
-        val flags =
-            NfcAdapter.FLAG_READER_NFC_A or
-                    NfcAdapter.FLAG_READER_NFC_B or
-                    NfcAdapter.FLAG_READER_NFC_F or
-                    NfcAdapter.FLAG_READER_NFC_V
-
-        val readerCallback = NfcAdapter.ReaderCallback { tag: Tag ->
-            readTag(tag, onResult)
+        val flags = NfcAdapter.FLAG_READER_NFC_A or
+                NfcAdapter.FLAG_READER_NFC_B or
+                NfcAdapter.FLAG_READER_NFC_F or
+                NfcAdapter.FLAG_READER_NFC_V
+        val readCallback = NfcAdapter.ReaderCallback { tag ->
+            onTagDiscovered(tag)
         }
-
-        adapter.enableReaderMode(
-            activity,
-            readerCallback,
-            flags,
-            null
-        )
+        adapter.enableReaderMode(activity, readCallback, flags, null)
     }
 
     fun disableReaderMode(activity: Activity) {
@@ -154,7 +141,7 @@ class NfcReaderController(
             try {
                 ndef.close()
             } catch (_: Exception) {
-                
+
             }
         }
     }
