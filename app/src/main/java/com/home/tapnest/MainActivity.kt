@@ -9,17 +9,25 @@ import androidx.activity.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.home.tapnest.data.repository.InMemoryAutomationRepository
 import com.home.tapnest.nfc.AndroidNfcAvailability
+import com.home.tapnest.nfc.NfcReadResult
 import com.home.tapnest.nfc.NfcReaderController
 import com.home.tapnest.ui.home.HomeScreen
 import com.home.tapnest.ui.home.HomeViewModel
 import com.home.tapnest.ui.theme.TapNestTheme
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
+
     private val nfcReaderController by lazy {
         NfcReaderController(
             NfcAdapter.getDefaultAdapter(applicationContext)
         )
     }
+
+    private val nfcExecutor = Executors.newSingleThreadExecutor()
+
+    private val nfcOperationInProgress = AtomicBoolean(false)
 
     private val viewModel: HomeViewModel by viewModels {
         HomeViewModel.Factory(
@@ -52,15 +60,53 @@ class MainActivity : ComponentActivity() {
         viewModel.refreshNfcStatus()
 
         val status = AndroidNfcAvailability(applicationContext).getStatus()
+
         if (status.isSupported && status.isEnabled) {
-            nfcReaderController.enableReaderMode(this) { result ->
-                viewModel.onNfcReadResult(result)
-            }
+            nfcReaderController.enableReaderMode(
+                activity = this,
+
+                onTagDiscovered = { tag ->
+                    if (nfcOperationInProgress.compareAndSet(false, true)) {
+                        nfcExecutor.execute {
+                            try {
+                                val pendingWrite =
+                                    viewModel.consumePendingNfcWrite()
+
+                                if (pendingWrite != null) {
+                                    nfcReaderController.writeTag(
+                                        tag,
+                                        pendingWrite,
+                                        viewModel::onNfcWriteResult
+                                    )
+                                } else {
+                                    nfcReaderController.readTag(
+                                        tag,
+                                        viewModel::onNfcReadResult
+                                    )
+                                }
+                            } finally {
+                                nfcOperationInProgress.set(false)
+                            }
+                        }
+                    }
+                },
+
+                onError = { message ->
+                    viewModel.onNfcReadResult(
+                        NfcReadResult.Error(message)
+                    )
+                }
+            )
         }
     }
 
     override fun onPause() {
         nfcReaderController.disableReaderMode(this)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        nfcExecutor.shutdown()
+        super.onDestroy()
     }
 }

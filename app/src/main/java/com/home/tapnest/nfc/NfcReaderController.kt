@@ -47,7 +47,7 @@ class NfcReaderController(
         adapter?.disableReaderMode(activity)
     }
 
-    private fun readTag(
+    fun readTag(
         tag: Tag,
         onResult: (NfcReadResult) -> Unit
     ) {
