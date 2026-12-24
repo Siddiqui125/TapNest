@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels {
         HomeViewModel.Factory(
             nfcAvailability = AndroidNfcAvailability(applicationContext),
-            automationRepository = InMemoryAutomationRepository()
+            automationRepository = InMemoryAutomationRepository(),
+            homeClient = GoogleHomeClientProvider.get(applicationContext)
         )
     }
 
@@ -53,7 +54,8 @@ class MainActivity : ComponentActivity() {
                     onRefreshNfc = viewModel::refreshNfcStatus,
                     onAutomationIdChange = viewModel::onAutomationIdChange,
                     onArmNfcWrite = viewModel::armNfcWrite,
-                    onCancelNfcWrite = viewModel::cancelNfcWrite
+                    onCancelNfcWrite = viewModel::cancelNfcWrite,
+                    onConnectGoogleHome = viewModel::connectGoogleHome
                 )
             }
         }

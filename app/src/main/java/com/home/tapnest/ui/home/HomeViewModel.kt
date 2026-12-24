@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.home.tapnest.nfc.NfcWriteResult
+import com.google.home.HomeClient
+import com.google.home.PermissionsState
+import com.google.home.PermissionsResultStatus
+import com.google.home.ForcePermissionFlow
 
 data class HomeUiState(
     val nfcStatus: NfcStatus = NfcStatus(isSupported = false, isEnabled = false),
@@ -27,12 +31,19 @@ data class HomeUiState(
     val automationIdInput: String = "",
     val pendingNfcWrite: NfcTagData? = null,
     val nfcWriteMessage: String? = null,
-    val nfcWriteError: String? = null
+    val nfcWriteError: String? = null,
+
+    val googleHomeStatus: String = "Checking Google Home connection…",
+
+    val isRequestingGoogleHomePermissions: Boolean = false,
+
+    val googleHomeError: String? = null
 )
 
 class HomeViewModel(
     private val nfcAvailability: NfcAvailability,
-    private val automationRepository: AutomationRepository
+    private val automationRepository: AutomationRepository,
+    private val homeClient: HomeClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -41,6 +52,7 @@ class HomeViewModel(
     init {
         refreshNfcStatus()
         observeAutomations()
+        observeGoogleHomePermissions()
     }
 
     fun refreshNfcStatus() {
@@ -68,14 +80,23 @@ class HomeViewModel(
 
     class Factory(
         private val nfcAvailability: NfcAvailability,
-        private val automationRepository: AutomationRepository
+        private val automationRepository: AutomationRepository,
+        private val homeClient: HomeClient
     ) : ViewModelProvider.Factory {
+
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (!modelClass.isAssignableFrom(HomeViewModel::class.java)) {
-                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+                throw IllegalArgumentException(
+                    "Unknown ViewModel class: ${modelClass.name}"
+                )
             }
-            return HomeViewModel(nfcAvailability, automationRepository) as T
+
+            return HomeViewModel(
+                nfcAvailability = nfcAvailability,
+                automationRepository = automationRepository,
+                homeClient = homeClient
+            ) as T
         }
     }
 
@@ -83,8 +104,7 @@ class HomeViewModel(
         _uiState.update { current ->
             when (result) {
                 is NfcReadResult.Success -> current.copy(
-                    lastScannedTag = result.data,
-                    nfcReadError = null
+                    lastScannedTag = result.data, nfcReadError = null
                 )
 
                 is NfcReadResult.Error -> current.copy(
@@ -157,10 +177,91 @@ class HomeViewModel(
                 )
 
                 is NfcWriteResult.Error -> current.copy(
-                    pendingNfcWrite = null,
-                    nfcWriteMessage = null,
-                    nfcWriteError = result.message
+                    pendingNfcWrite = null, nfcWriteMessage = null, nfcWriteError = result.message
                 )
+            }
+        }
+    }
+
+    fun observeGoogleHomePermissions() {
+        viewModelScope.launch {
+            homeClient.hasPermissions().catch { error ->
+                _uiState.update {
+                    it.copy(
+                        googleHomeStatus = "Unable to check Google Home permissions.",
+                        googleHomeError = error.message
+                            ?: "Unable to check Google Home permissions."
+                    )
+                }
+            }.collect { permissionsState ->
+                _uiState.update { current ->
+                    current.copy(
+                        googleHomeStatus = when (permissionsState) {
+                            PermissionsState.GRANTED -> "Google Home Connected "
+                            PermissionsState.NOT_GRANTED -> "Google Home Not Connected yet"
+                            PermissionsState.PERMISSIONS_STATE_UNAVAILABLE -> "Google Home permission Status not available"
+                            PermissionsState.PERMISSIONS_STATE_UNINITIALIZED -> "Google Home permission Status not initialized"
+                            else -> "Unknown Google Home permission Status"
+                        }, googleHomeError = null
+                    )
+                }
+            }
+        }
+    }
+
+    fun connectGoogleHome() {
+        if (_uiState.value.isRequestingGoogleHomePermissions) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isRequestingGoogleHomePermissions = true, googleHomeError = null)
+            }
+            try {
+                val result = homeClient.requestPermissions(
+                    forcePermissionFlow = ForcePermissionFlow.FORCE_LAUNCH
+                )
+                when (result.status) {
+                    PermissionsResultStatus.SUCCESS -> {
+                        _uiState.update {
+                            it.copy(
+                                isRequestingGoogleHomePermissions = false,
+                                googleHomeStatus = "Google Home Connected",
+                                googleHomeError = null
+                            )
+                        }
+                    }
+
+                    PermissionsResultStatus.CANCELLED -> {
+                        _uiState.update {
+                            it.copy(
+                                isRequestingGoogleHomePermissions = false,
+                                googleHomeStatus = "Google Home Connection Cancelled",
+                                googleHomeError = null
+                            )
+                        }
+                    }
+
+                    PermissionsResultStatus.ERROR -> {
+                        _uiState.update {
+                            it.copy(
+                                isRequestingGoogleHomePermissions = false,
+                                googleHomeStatus = "Google Home Connection Error",
+                                googleHomeError = result.errorMessage
+                            )
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isRequestingGoogleHomePermissions = false,
+                        googleHomeStatus = "Google Home Connection Error",
+                        googleHomeError = error.message ?: "An unexpected error occurred."
+                    )
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(isRequestingGoogleHomePermissions = false)
+                }
             }
         }
     }

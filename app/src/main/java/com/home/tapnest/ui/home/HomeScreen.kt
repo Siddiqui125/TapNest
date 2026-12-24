@@ -26,6 +26,7 @@ fun HomeScreen(
     onAutomationIdChange: (String) -> Unit,
     onArmNfcWrite: () -> Unit,
     onCancelNfcWrite: () -> Unit,
+    onConnectGoogleHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -45,6 +46,38 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("GOOGLE HOME", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            state.googleHomeStatus,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Button(
+                            onClick = onConnectGoogleHome,
+                            enabled = !state.isRequestingGoogleHomePermissions,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (state.isRequestingGoogleHomePermissions) {
+                                    "Connecting…"
+                                } else "Connect to Google Home"
+                            )
+                        }
+                        state.googleHomeError?.let { error ->
+                            Text(
+                                "Error connecting to Google Home: $error",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
 
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -53,7 +86,10 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text("NFC STATUS", style = MaterialTheme.typography.labelMedium)
-                        Text(state.nfcStatus.message, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            state.nfcStatus.message,
+                            style = MaterialTheme.typography.titleMedium
+                        )
                         Text(
                             text = if (state.nfcStatus.isSupported) "Hardware detected" else "No NFC hardware",
                             style = MaterialTheme.typography.bodySmall
@@ -71,7 +107,10 @@ fun HomeScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Your automations", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Your automations",
+                        style = MaterialTheme.typography.titleLarge
+                    )
                     Text(
                         text = "Automations connected to TapNest will appear here.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -93,7 +132,10 @@ fun HomeScreen(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("No automations yet", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "No automations yet",
+                                style = MaterialTheme.typography.titleMedium
+                            )
                             Text(
                                 text = "Google Home connection and automation setup are planned for the next phase.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -109,7 +151,10 @@ fun HomeScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(automation.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                automation.name,
+                                style = MaterialTheme.typography.titleMedium
+                            )
                             automation.description?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium)
                             }
@@ -213,7 +258,7 @@ fun HomeScreen(
                     }
                 }
             }
+
         }
     }
 }
-
