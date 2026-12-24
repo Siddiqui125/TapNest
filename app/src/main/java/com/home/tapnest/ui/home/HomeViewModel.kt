@@ -217,7 +217,7 @@ class HomeViewModel(
             }
             try {
                 val result = homeClient.requestPermissions(
-                    forcePermissionFlow = ForcePermissionFlow.FORCE_LAUNCH
+                    forcePermissionFlow = ForcePermissionFlow.DO_NOT_FORCE_LAUNCH
                 )
                 when (result.status) {
                     PermissionsResultStatus.SUCCESS -> {

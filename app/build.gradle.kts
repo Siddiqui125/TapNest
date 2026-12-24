@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.home.tapnest"
     compileSdk {
-        version = release(36) {
+        version = release(37) {
             minorApiLevel = 1
         }
     }
@@ -56,7 +56,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation("com.google.android.gms:play-services-home:17.12.0")
     implementation("com.google.android.gms:play-services-home-types:17.12.0")
 

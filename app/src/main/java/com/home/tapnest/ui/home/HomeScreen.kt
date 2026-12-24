@@ -137,7 +137,7 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "Google Home connection and automation setup are planned for the next phase.",
+                                text = "Connect Google Home to discover your devices and start creating automations.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
