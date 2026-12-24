@@ -78,6 +78,60 @@ fun HomeScreen(
                     }
                 }
             }
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Your Smart Home", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            state.googleHomeStructureName ?: "No Google Home structure available",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (state.isLoadingGoogleHomeDevices) {
+                            Text(
+                                "Disconnecting Devices..",
+                            )
+                        }
+                        state.googleHomeError?.let {
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (
+                            !state.isLoadingGoogleHomeDevices &&
+                            state.googleHomeDevices.isEmpty() &&
+                            state.googleHomeDeviceError == null
+                        ) {
+                            Text("No devices connected to Google Home")
+                        }
+                        state.googleHomeDevices.forEach { device ->
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Text(
+                                    device.name,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = buildString {
+                                        append(device.roomName ?: "Unassigned room")
+                                        append(" • ")
+                                        append(
+                                            if (device.isMatterDevice) {
+                                                "Matter device"
+                                            } else {
+                                                "Other Google Home device"
+                                            }
+                                        )
+                                    },
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {

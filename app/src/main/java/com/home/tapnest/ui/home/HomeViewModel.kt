@@ -21,6 +21,13 @@ import com.google.home.PermissionsState
 import com.google.home.PermissionsResultStatus
 import com.google.home.ForcePermissionFlow
 
+data class GoogleHomeDeviceUi(
+    val id: String,
+    val name: String,
+    val roomName: String?,
+    val isMatterDevice: Boolean
+)
+
 data class HomeUiState(
     val nfcStatus: NfcStatus = NfcStatus(isSupported = false, isEnabled = false),
     val automations: List<Automation> = emptyList(),
@@ -32,12 +39,13 @@ data class HomeUiState(
     val pendingNfcWrite: NfcTagData? = null,
     val nfcWriteMessage: String? = null,
     val nfcWriteError: String? = null,
-
     val googleHomeStatus: String = "Checking Google Home connection…",
-
     val isRequestingGoogleHomePermissions: Boolean = false,
-
-    val googleHomeError: String? = null
+    val googleHomeError: String? = null,
+    val googleHomeStructureName: String? = null,
+    val googleHomeDevices: List<GoogleHomeDeviceUI> = emptyList(),
+    val isLoadingGoogleHomeDevices: Boolean = false,
+    val googleHomeDeviceError: String? = null
 )
 
 class HomeViewModel(
@@ -197,7 +205,11 @@ class HomeViewModel(
                 _uiState.update { current ->
                     current.copy(
                         googleHomeStatus = when (permissionsState) {
-                            PermissionsState.GRANTED -> "Google Home Connected "
+                            PermissionsState.GRANTED -> {
+                                loadGoogleHomeDevices()
+                                "Google Home Connected "
+                            }
+
                             PermissionsState.NOT_GRANTED -> "Google Home Not Connected yet"
                             PermissionsState.PERMISSIONS_STATE_UNAVAILABLE -> "Google Home permission Status not available"
                             PermissionsState.PERMISSIONS_STATE_UNINITIALIZED -> "Google Home permission Status not initialized"
@@ -265,4 +277,73 @@ class HomeViewModel(
             }
         }
     }
+
+    fun loadGoogleHomeDevices() {
+        if (_uiState.value.isLoadingGoogleHomeDevices) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoadingGoogleHomeDevices = true,
+                    googleHomeDeviceError = null
+                )
+            }
+
+            try {
+                val structures = homeClient.structures().list()
+
+                val structure = structures.firstOrNull()
+
+                if (structure == null) {
+                    _uiState.update {
+                        it.copy(
+                            googleHomeStructureName = null,
+                            googleHomeDevices = emptyList(),
+                            googleHomeDeviceError =
+                                "No Google Home structure is available."
+                        )
+                    }
+                    return@launch
+                }
+
+                val rooms = structure.rooms().list()
+
+                val roomNames = rooms.associate {
+                    it.id.id to it.name
+                }
+
+                val devices = structure.devices().list().map { device ->
+                    GoogleHomeDeviceUi(
+                        id = device.id.id,
+                        name = device.name,
+                        roomName = device.roomId?.id?.let {
+                            roomNames[it]
+                        },
+                        isMatterDevice = device.isMatterDevice
+                    )
+                }
+
+                _uiState.update {
+                    it.copy(
+                        googleHomeStructureName = structure.name,
+                        googleHomeDevices = devices,
+                        googleHomeDeviceError = null
+                    )
+                }
+
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        googleHomeDeviceError =
+                            error.message ?: "Unable to load Google Home devices."
+                    )
+                }
+            } finally {
+                _uiState.update {
+                    it.copy(isLoadingGoogleHomeDevices = false)
+                }
+            }
+        }
+    }
+
 }
