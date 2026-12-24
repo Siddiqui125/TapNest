@@ -68,7 +68,7 @@ fun HomeScreen(
                                 } else "Connect to Google Home"
                             )
                         }
-                        state.googleHomeError?.let { error ->
+                        state.googleHomeDeviceError?.let { error ->
                             Text(
                                 "Error connecting to Google Home: $error",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -91,7 +91,7 @@ fun HomeScreen(
                         )
                         if (state.isLoadingGoogleHomeDevices) {
                             Text(
-                                "Disconnecting Devices..",
+                                "Discovering devices…",
                             )
                         }
                         state.googleHomeError?.let {
@@ -108,7 +108,7 @@ fun HomeScreen(
                             Text("No devices connected to Google Home")
                         }
                         state.googleHomeDevices.forEach { device ->
-                            Column(modifier = Modifier.fillMaxSize()) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
                                     device.name,
                                     style = MaterialTheme.typography.titleSmall

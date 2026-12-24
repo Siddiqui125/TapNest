@@ -43,7 +43,7 @@ data class HomeUiState(
     val isRequestingGoogleHomePermissions: Boolean = false,
     val googleHomeError: String? = null,
     val googleHomeStructureName: String? = null,
-    val googleHomeDevices: List<GoogleHomeDeviceUI> = emptyList(),
+    val googleHomeDevices: List<GoogleHomeDeviceUi> = emptyList(),
     val isLoadingGoogleHomeDevices: Boolean = false,
     val googleHomeDeviceError: String? = null
 )
